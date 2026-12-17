@@ -7,7 +7,7 @@ sectionPagesMenu = 'main'
 [services.googleAnalytics]
 id = "G-ZETZ3R066H"
 
-# Re-fetch remote data (the YouTube and podcast feeds) at most once an hour
+# Re-fetch remote data (the YouTube and podcast feeds, Hackster pages) at most once an hour
 [caches.getresource]
 maxAge = "1h"
 
@@ -24,6 +24,8 @@ unsafe = true
 youtubeChannelId = "UC-4Jx7yjLemePx2JFN9UbyA"
 # Show's RSS feed; episodes without a folder in content/podcasts get their page from it
 podcastFeed = "https://anchor.fm/s/104732904/podcast/rss"
+# Hackster profile whose published projects are shown as cards (see data/hackster_projects.yaml)
+hacksterProfile = "https://www.hackster.io/uladzislau-bayouski"
 description = "IoT Forge — a community podcast and build-log covering IoT, electronics, and robotics."
 heroTitle = "Signal traced from the workbench to your feed."
 heroSubtitle = "IoT Forge is a community podcast and build-log — IoT, electronics, and robotics news, hardware projects, and curated sources, shipped by the people who build the things they talk about."

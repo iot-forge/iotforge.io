@@ -1,0 +1,38 @@
+{{- /* Row of cards for the projects published on Hackster; each card opens the project there.
+       Call with (dict "limit" N) to show the N newest, or (dict) to show all.
+       Nothing is printed when no project could be read. */ -}}
+{{- $projects := partialCached "_funcs/hackster-projects.html" "all" }}
+{{- with .limit }}{{ $projects = first . $projects }}{{ end }}
+{{- with $projects }}
+<div class="section-row">
+  <div class="section-row-head">
+    <h2>Projects on Hackster</h2>
+    <a class="see-all" href="{{ site.Params.hacksterProfile }}" target="_blank" rel="noopener">Hackster profile &rarr;</a>
+  </div>
+  <ul class="entry-grid">
+    {{- range . }}
+    <li>
+      <article class="pin-card video-card">
+        <span class="pin-tl" aria-hidden="true"></span>
+        <span class="pin-tr" aria-hidden="true"></span>
+        {{- with .image }}
+        <img class="video-thumb" src="{{ . }}" alt="" width="640" height="360" loading="lazy">
+        {{- end }}
+        <p class="designator">Hackster{{ with .kind }} · {{ . | title }}{{ end }}</p>
+        <h3><a href="{{ .url }}" target="_blank" rel="noopener">{{ .title }}</a></h3>
+        {{- with .summary }}
+        <p class="entry-desc">{{ . | truncate 140 }}</p>
+        {{- end }}
+        <div class="entry-meta">
+          {{- with .date }}
+          {{- $date := time.AsTime . }}
+          <time datetime="{{ $date.Format "2006-01-02" }}">{{ $date.Format "Jan 2, 2006" }}</time>
+          {{- end }}
+          {{- with .difficulty }}<span>{{ . | title }}</span>{{ end }}
+        </div>
+      </article>
+    </li>
+    {{- end }}
+  </ul>
+</div>
+{{- end }}

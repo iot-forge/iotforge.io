@@ -73,6 +73,12 @@
 
   {{ partial "trace-divider.html" }}
 
+  {{- with partial "hackster-projects.html" (dict "limit" 3) }}
+  {{ . }}
+
+  {{ partial "trace-divider.html" }}
+  {{- end }}
+
   <div class="section-row">
     <div class="section-row-head">
       <h2>Resources</h2>

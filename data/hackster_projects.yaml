@@ -1,0 +1,8 @@
+# Published Hackster projects to show on the site in addition to the ones found by themselves.
+#
+# The build reads the Hackster profile page, which only carries the first 8 projects (the
+# ones set to "Public" are shown). List here the URL of any other published project; its
+# title, description, cover and date are read from the project's page.
+#
+# - https://www.hackster.io/<user>/<project>
+[]

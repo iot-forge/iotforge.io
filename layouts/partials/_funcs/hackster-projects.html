@@ -1,0 +1,94 @@
+{{- /* Returns the published Hackster projects, newest first, as a slice of
+       dict "url" "title" "summary" "image" "kind" "difficulty" "date" (kind, difficulty and date may be empty).
+
+       Hackster has no feed, so the list is read at build time from two places:
+       - the profile page (site.Params.hacksterProfile), which carries the first 8 projects;
+         only the ones set to "Public" on Hackster are kept, so unlisted drafts stay out;
+       - data/hackster_projects.yaml, for published projects the profile page does not carry.
+       Each project's own page is then read for its publish date (and, for the ones from the
+       data file, its title, description and cover).
+
+       Anything that cannot be fetched is left out and the build carries on. */ -}}
+{{- $projects := slice }}
+{{- with site.Params.hacksterProfile }}
+{{- $profile := strings.TrimSuffix "/" . }}
+{{- /* Hackster turns away requests that do not name their client */ -}}
+{{- $opts := dict "headers" (dict "User-Agent" "Mozilla/5.0 (compatible; Hugo static site build)") }}
+
+{{- /* 1. Public projects on the profile page, by URL */ -}}
+{{- $byURL := dict }}
+{{- $urls := slice }}
+{{- $profileURL := printf "%s/projects" $profile }}
+{{- with try (resources.GetRemote $profileURL $opts) }}
+  {{- with .Err }}
+    {{- warnf "Hackster projects: could not fetch %s: %s" $profileURL . }}
+  {{- else with .Value }}
+    {{- with findRESubmatch `(?s)data-hypernova-key="UserProfile"[^>]*><!--(.*?)--></script>` .Content 1 }}
+      {{- $data := index . 0 1 | htmlUnescape | transform.Unmarshal }}
+      {{- range $data.initProps.projects.records }}
+        {{- if eq .published_state "PUBLIC" }}
+          {{- $urls = $urls | append .url }}
+          {{- $byURL = merge $byURL (dict .url (dict
+            "url" .url
+            "title" .name
+            "summary" .one_liner
+            "image" .cover_image_url
+            "kind" .content_type
+            "difficulty" .difficulty
+          )) }}
+        {{- end }}
+      {{- end }}
+    {{- else }}
+      {{- warnf "Hackster projects: no project list found on %s (the page layout may have changed)" $profileURL }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- /* 2. Projects listed by hand */ -}}
+{{- range site.Data.hackster_projects }}
+  {{- $url := strings.TrimSuffix "/" . }}
+  {{- if not (index $byURL $url) }}
+    {{- $urls = $urls | append $url }}
+    {{- $byURL = merge $byURL (dict $url (dict "url" $url)) }}
+  {{- end }}
+{{- end }}
+
+{{- /* 3. The project's own page: publish date, and whatever is still missing */ -}}
+{{- range $urls }}
+  {{- $project := index $byURL . }}
+  {{- with try (resources.GetRemote . $opts) }}
+    {{- with .Err }}
+      {{- warnf "Hackster projects: could not fetch %s: %s" $project.url . }}
+    {{- else with .Value }}
+      {{- $html := .Content }}
+      {{- with findRESubmatch `content="([^"]+)" itemprop="datePublished"` $html 1 }}
+        {{- $project = merge $project (dict "date" (index . 0 1)) }}
+      {{- end }}
+      {{- if not $project.title }}
+        {{- with findRESubmatch `<meta content="([^"]*)" property="og:title"` $html 1 }}
+          {{- $project = merge $project (dict "title" (index . 0 1 | htmlUnescape)) }}
+        {{- end }}
+        {{- with findRESubmatch `(?s)<p[^>]*itemprop="description"[^>]*>(.*?)</p>` $html 1 }}
+          {{- $project = merge $project (dict "summary" (index . 0 1 | plainify | htmlUnescape)) }}
+        {{- end }}
+        {{- with findRESubmatch `<meta content="([^"]*)" property="og:image"` $html 1 }}
+          {{- $project = merge $project (dict "image" (index . 0 1 | htmlUnescape)) }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+
+  {{- if $project.title }}
+    {{- /* Covers are served by an image resizer: ask for a card-sized one */ -}}
+    {{- with $project.image }}
+      {{- if strings.Contains . "hackster.imgix.net" }}
+        {{- $project = merge $project (dict "image" (printf "%s?auto=compress%%2Cformat&w=640&h=360&fit=crop" (index (split . "?") 0))) }}
+      {{- end }}
+    {{- end }}
+    {{- $projects = $projects | append (merge (dict "date" "") $project) }}
+  {{- else }}
+    {{- warnf "Hackster projects: nothing known about %s, left out" . }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- return (sort $projects "date" "desc") }}

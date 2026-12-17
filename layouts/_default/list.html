@@ -42,6 +42,13 @@
   </nav>
   {{- end }}
 
+  {{- if and (eq .Section "articles") (eq $paginator.PageNumber 1) }}
+  {{- with partial "hackster-projects.html" (dict) }}
+  {{ partial "trace-divider.html" }}
+  {{ . }}
+  {{- end }}
+  {{- end }}
+
   {{- end }}
 </div>
 {{ end }}
