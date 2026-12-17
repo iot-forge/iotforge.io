@@ -1,7 +1,13 @@
 {{- $p := . -}}
-<article class="pin-card">
+{{- /* Cover of the page (front matter "image", a file in the page's folder), as a square card image */ -}}
+{{- $thumb := false -}}
+{{- with $p.Params.image }}{{ with $p.Resources.Get . }}{{ $thumb = .Fill "640x640 webp" }}{{ end }}{{ end -}}
+<article class="pin-card{{ if $thumb }} video-card{{ end }}">
   <span class="pin-tl" aria-hidden="true"></span>
   <span class="pin-tr" aria-hidden="true"></span>
+  {{- with $thumb }}
+  <img class="video-thumb is-square" src="{{ .RelPermalink }}" alt="" width="{{ .Width }}" height="{{ .Height }}" loading="lazy">
+  {{- end }}
   <p class="designator">
     {{- if and (eq $p.Section "podcasts") $p.Params.season $p.Params.episode -}}
       S{{ $p.Params.season }} · E{{ printf "%02d" (int $p.Params.episode) }}

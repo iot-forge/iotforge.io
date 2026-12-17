@@ -160,6 +160,11 @@
   margin: 0 0 0.9em;
 }
 
+/* podcast covers are square, unlike video thumbnails */
+.video-card .video-thumb.is-square {
+  aspect-ratio: 1 / 1;
+}
+
 .pagination {
   display: flex;
   justify-content: space-between;
